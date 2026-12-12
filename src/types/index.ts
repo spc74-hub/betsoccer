@@ -46,8 +46,8 @@ export interface Prediction {
   away_score_halftime: number;
   points?: number;
   points_winner?: number;      // +1 for correct winner (1/X/2)
-  points_halftime?: number;    // +2 for correct halftime score
-  points_difference?: number;  // +3 for correct goal difference
+  points_halftime?: number;    // correct halftime score: +3 (+2 before 2026-08-25)
+  points_difference?: number;  // correct goal difference: +2 (+3 before 2026-08-25)
   points_exact?: number;       // +4 for exact result
   created_at: string;
   updated_at: string;
@@ -71,8 +71,8 @@ export interface Standing {
   accuracy: number;
   // Points breakdown by category
   points_winner?: number;      // +1 for correct winner (1/X/2)
-  points_halftime?: number;    // +2 for correct halftime score
-  points_difference?: number;  // +3 for correct goal difference
+  points_halftime?: number;    // correct halftime score: +3 (+2 before 2026-08-25)
+  points_difference?: number;  // correct goal difference: +2 (+3 before 2026-08-25)
   points_exact?: number;       // +4 for exact result
 }
 

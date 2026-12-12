@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12
+- **fix(jornada):** el desglose por categorias de la pagina Jornada llevaba escritos a mano los valores antiguos (**HT «+2»** y **DIF «+3»**), asi que en los partidos posteriores al 25/08/2026 enseñaba el reparto viejo aunque la puntuacion guardada y el total de la tarjeta eran correctos. Ahora pinta el valor real guardado en `points_halftime` y `points_difference`, que ya sale bien para partidos de antes y de despues del cambio.
+- **chore:** eliminada `calculatePoints` de `src/lib/utils.ts` (codigo muerto del sistema original de 1 punto por exacto, nadie la llamaba), corregidos los comentarios de `src/types/index.ts` y reescrito el `README.md`, que seguia describiendo Supabase, Railway y «+1 por acierto exacto».
+
 ## 2026-08-29
 - **fix(pwa):** el icono no aparecia al añadir la app a la pantalla de inicio. El unico `apple-touch-icon` declarado era `/icon.svg`, y **iOS no acepta SVG** para el icono de inicio: solo PNG, y en 180x180 (iPhone), 167x167 (iPad Pro) o 152x152 (iPad retina). Rasterizados los tres tamaños desde el SVG + fallback `/apple-touch-icon.png` en la raiz.
 

@@ -235,3 +235,37 @@ export interface StatsPayload {
   tendencies: StatsTendencies[];
   records: StatsRecords;
 }
+
+// Pronosticador (solo administrador). Ver backend/app/services/forecast.py.
+export interface ForecastPick {
+  home: number;
+  away: number;
+  expected_points: number;
+  p_exact: number;
+  p_difference?: number;
+  p_winner?: number;
+}
+
+export interface MatchForecast {
+  match_id: string;
+  home_team: string;
+  away_team: string;
+  kickoff_utc: string;
+  // cuotas = mercado del partido; modelo = fuerzas de los equipos (sin cuotas
+  // todavia); estimacion = rival sin datos (Champions), confianza baja.
+  source: 'cuotas' | 'modelo' | 'estimacion';
+  odds: { home: number; draw: number; away: number } | null;
+  expected_goals: { home: number; away: number };
+  probabilities: { home: number; draw: number; away: number };
+  fulltime: ForecastPick[];
+  halftime: ForecastPick[];
+  expected_points: number;
+}
+
+export interface ForecastPayload {
+  generated_at: string;
+  data_through?: string;
+  history_matches?: number;
+  matches: MatchForecast[];
+  warning?: string;
+}

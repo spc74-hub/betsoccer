@@ -2,7 +2,15 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { apiFetch, getUser } from '@/lib/api';
-import { Match, Prediction, TeamFilter as TeamFilterType, User, Season } from '@/types';
+import {
+  ForecastPayload,
+  Match,
+  MatchForecast,
+  Prediction,
+  TeamFilter as TeamFilterType,
+  User,
+  Season,
+} from '@/types';
 import { MatchCard } from '@/components/MatchCard';
 import { TeamFilter } from '@/components/TeamFilter';
 import { Loader2, RefreshCw, Users } from 'lucide-react';
@@ -17,6 +25,33 @@ export default function MatchesPage() {
   const [activeSeasonId, setActiveSeasonId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [teamFilter, setTeamFilter] = useState<TeamFilterType>('all');
+  const [forecasts, setForecasts] = useState<Record<string, MatchForecast>>({});
+
+  // Pronosticador: solo para el administrador. Se pregunta antes a /me para no
+  // lanzar un 403 en la sesion del resto de jugadores; quien protege de verdad
+  // es require_admin en el backend. Va aparte de fetchData a proposito: si la
+  // fuente de cuotas tarda o falla, la pagina de partidos no se entera.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const me = await apiFetch<{ is_admin?: boolean }>('/api/auth/me');
+        if (!me.is_admin) return;
+        const data = await apiFetch<ForecastPayload>('/api/forecast');
+        if (cancelled) return;
+        const map: Record<string, MatchForecast> = {};
+        data.matches.forEach((f) => {
+          map[f.match_id] = f;
+        });
+        setForecasts(map);
+      } catch {
+        // Sin sugerencias la pagina funciona igual.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const fetchData = useCallback(async () => {
     const currentUser = getUser();
@@ -209,6 +244,7 @@ export default function MatchesPage() {
               prediction={predictions[match.id]}
               onSavePrediction={handleSavePrediction}
               readOnly={selectedUserId !== currentUserId}
+              suggestion={selectedUserId === currentUserId ? forecasts[match.id] : undefined}
             />
           ))}
         </div>

@@ -290,6 +290,29 @@ Si acaba de terminar un partido y quieres el resultado ya, pulsa "Refrescar". Ab
 veras cuantas consultas se han gastado este mes. Si se agotan, la pagina sigue funcionando
 pero muestra los ultimos datos guardados en vez de dar error.
 
+## Sugerencias de marcador (solo administrador)
+
+En la pagina **Partidos**, debajo de los marcadores de cada partido, el administrador ve un
+panel **Sugerencia**. El resto de jugadores no lo ve.
+
+- **Final y Descanso sugeridos:** el marcador con el que, de media, se sacan mas puntos con
+  nuestras reglas. No siempre es el marcador mas probable: uno algo menos probable puede
+  rendir mas si su diferencia de goles se repite mucho.
+- **Puntos esperados:** lo que se sacaria de media con esa combinacion. Lo normal es entre 2
+  y 2,5 sobre 10; el resultado exacto rara vez pasa del 10-12 % de probabilidad.
+- **Usar:** pone esos marcadores en la tarjeta. **No guarda**: despues hay que pulsar
+  "Guardar pronostico" como siempre.
+- **Alternativas:** las tres mejores opciones de final (con sus puntos esperados) y de
+  descanso (con su probabilidad). Pulsar una la pone en la tarjeta.
+- **1 / X / 2 y goles esperados:** las probabilidades de victoria local, empate y visitante.
+- **De donde sale**, en la ultima linea del panel:
+  - *Segun las cuotas del partido:* lo mas fiable. Aparece cuando las casas ya han
+    publicado cuotas, normalmente unos dias antes del partido de Liga.
+  - *Segun la fuerza de los equipos:* partido de Liga aun sin cuotas. Se afina cuando salen.
+  - *Estimacion generica:* Champions o rival sin datos. Tomalo como orientacion.
+
+Las sugerencias se actualizan solas (las cuotas, cada 3 horas).
+
 ## Datos tecnicos para el usuario
 
 ### Zona horaria

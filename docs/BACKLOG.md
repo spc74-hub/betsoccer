@@ -23,6 +23,9 @@
 - [ ] **Configurar cron de sincronizacion automatica** — Configurar un cron job en el VPS que llame a POST /api/sync/worldcup periodicamente (cada 30 min en ventana 16:00–06:00 UTC durante Mundial, usando SYNC_API_SECRET).
 
 ## Prioridad Media
+- [x] **Pronosticador solo para el administrador** — ✅ HECHO 2026-12-12. Ver CHANGELOG.
+- [ ] **Pronosticador: cuotas para Champions** — football-data.co.uk solo cubre ligas, asi que en Champions la sugerencia es una estimacion generica. The Odds API tiene plan gratuito (requiere key nueva); no se ha probado contra su API real.
+- [ ] **Pronosticador: medir el rendimiento real** — comparar en Estadisticas los puntos sacados con la sugerencia frente a los que se habrian sacado sin ella. Hoy solo existe el backtest (`scripts/backtest_forecast.py`).
 - [ ] **Estadisticas de LaLiga: pichichi, zamora y otras** — Analisis de fuentes hecho el 2026-08-15 (verificado contra las APIs reales, no asumido):
   - **Pichichi: GRATIS y ya disponible.** `GET /competitions/PD/scorers` de football-data.org (la fuente que ya usamos) devuelve goleadores con goles, asistencias, penaltis y partidos jugados. No requiere fuente nueva ni gasto.
   - **Zamora: NO disponible gratis.** football-data.org no publica estadisticas de portero en ningun plan (solo goles en contra por equipo, en la clasificacion).

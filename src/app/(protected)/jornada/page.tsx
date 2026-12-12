@@ -426,14 +426,14 @@ export default function JornadaPage() {
                                 prediction.points_halftime ? 'bg-purple-600/30 text-purple-300' : 'bg-gray-800/50 text-gray-500'
                               )}>
                                 <span>HT: {prediction.home_score_halftime ?? 0}-{prediction.away_score_halftime ?? 0}</span>
-                                <span>{prediction.points_halftime ? '+2' : `(${match.home_score_halftime ?? '?'}-${match.away_score_halftime ?? '?'})`}</span>
+                                <span>{prediction.points_halftime ? `+${prediction.points_halftime}` : `(${match.home_score_halftime ?? '?'}-${match.away_score_halftime ?? '?'})`}</span>
                               </div>
                               <div className={cn(
                                 'px-2 py-1 rounded flex items-center justify-between',
                                 prediction.points_difference ? 'bg-orange-600/30 text-orange-300' : 'bg-gray-800/50 text-gray-500'
                               )}>
                                 <span>DIF: {predDiff !== null ? (predDiff > 0 ? `+${predDiff}` : predDiff) : '?'}</span>
-                                <span>{prediction.points_difference ? '+3' : matchDiff !== null ? `(${matchDiff > 0 ? `+${matchDiff}` : matchDiff})` : ''}</span>
+                                <span>{prediction.points_difference ? `+${prediction.points_difference}` : matchDiff !== null ? `(${matchDiff > 0 ? `+${matchDiff}` : matchDiff})` : ''}</span>
                               </div>
                               <div className={cn(
                                 'px-2 py-1 rounded flex items-center justify-between',

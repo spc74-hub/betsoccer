@@ -46,8 +46,8 @@ export interface Prediction {
   away_score_halftime: number;
   points?: number;
   points_winner?: number;      // +1 for correct winner (1/X/2)
-  points_halftime?: number;    // +2 for correct halftime score
-  points_difference?: number;  // +3 for correct goal difference
+  points_halftime?: number;    // correct halftime score: +3 (+2 before 2026-08-25)
+  points_difference?: number;  // correct goal difference: +2 (+3 before 2026-08-25)
   points_exact?: number;       // +4 for exact result
   created_at: string;
   updated_at: string;
@@ -71,8 +71,8 @@ export interface Standing {
   accuracy: number;
   // Points breakdown by category
   points_winner?: number;      // +1 for correct winner (1/X/2)
-  points_halftime?: number;    // +2 for correct halftime score
-  points_difference?: number;  // +3 for correct goal difference
+  points_halftime?: number;    // correct halftime score: +3 (+2 before 2026-08-25)
+  points_difference?: number;  // correct goal difference: +2 (+3 before 2026-08-25)
   points_exact?: number;       // +4 for exact result
 }
 
@@ -234,4 +234,38 @@ export interface StatsPayload {
   head_to_head: StatsHeadToHead | null;
   tendencies: StatsTendencies[];
   records: StatsRecords;
+}
+
+// Pronosticador (solo administrador). Ver backend/app/services/forecast.py.
+export interface ForecastPick {
+  home: number;
+  away: number;
+  expected_points: number;
+  p_exact: number;
+  p_difference?: number;
+  p_winner?: number;
+}
+
+export interface MatchForecast {
+  match_id: string;
+  home_team: string;
+  away_team: string;
+  kickoff_utc: string;
+  // cuotas = mercado del partido; modelo = fuerzas de los equipos (sin cuotas
+  // todavia); estimacion = rival sin datos (Champions), confianza baja.
+  source: 'cuotas' | 'modelo' | 'estimacion';
+  odds: { home: number; draw: number; away: number } | null;
+  expected_goals: { home: number; away: number };
+  probabilities: { home: number; draw: number; away: number };
+  fulltime: ForecastPick[];
+  halftime: ForecastPick[];
+  expected_points: number;
+}
+
+export interface ForecastPayload {
+  generated_at: string;
+  data_through?: string;
+  history_matches?: number;
+  matches: MatchForecast[];
+  warning?: string;
 }

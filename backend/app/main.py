@@ -8,6 +8,7 @@ from app.routers import (
     admin,
     auth,
     castellon,
+    forecast,
     laliga,
     matches,
     predictions,
@@ -44,6 +45,7 @@ app.include_router(sync.router)
 app.include_router(laliga.router)
 app.include_router(admin.router)
 app.include_router(castellon.router)
+app.include_router(forecast.router)
 
 
 @app.get("/health")

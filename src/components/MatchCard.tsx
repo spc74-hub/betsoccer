@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Match, Prediction } from '@/types';
+import { Match, MatchForecast, Prediction } from '@/types';
 import {
   formatMatchDate,
   formatMatchTime,
   isPredictionLocked,
   cn,
 } from '@/lib/utils';
-import { Clock, Lock, Check, X, Loader2, Trophy } from 'lucide-react';
+import { Clock, Lock, Check, X, Loader2, Trophy, Sparkles } from 'lucide-react';
 
 interface WinnerInfo {
   name: string;
@@ -43,6 +43,8 @@ interface MatchCardProps {
   allPredictions?: PredictionDetail[];
   /** Viewing someone else's prediction: show it, but never let it be edited. */
   readOnly?: boolean;
+  /** Sugerencia del pronosticador. Solo llega en la sesion del administrador. */
+  suggestion?: MatchForecast;
 }
 
 export function MatchCard({
@@ -53,6 +55,7 @@ export function MatchCard({
   winners,
   allPredictions,
   readOnly = false,
+  suggestion,
 }: MatchCardProps) {
   const [homeScore, setHomeScore] = useState(prediction?.home_score ?? 0);
   const [awayScore, setAwayScore] = useState(prediction?.away_score ?? 0);
@@ -110,6 +113,23 @@ export function MatchCard({
         setHasChanges(checkChanges(homeScore, awayScore, homeScoreHT, newScore));
       }
     }
+  };
+
+  // Vuelca una sugerencia en los marcadores. No guarda: el usuario decide.
+  const applySuggestion = (
+    full: { home: number; away: number } | null,
+    half: { home: number; away: number } | null
+  ) => {
+    if (!editable) return;
+    const h = full ? full.home : homeScore;
+    const a = full ? full.away : awayScore;
+    const hh = half ? half.home : homeScoreHT;
+    const ha = half ? half.away : awayScoreHT;
+    setHomeScore(h);
+    setAwayScore(a);
+    setHomeScoreHT(hh);
+    setAwayScoreHT(ha);
+    setHasChanges(checkChanges(h, a, hh, ha));
   };
 
   const handleSave = async () => {
@@ -273,6 +293,14 @@ export function MatchCard({
           </p>
         </div>
       </div>
+
+      {editable && suggestion && (
+        <SuggestionPanel
+          suggestion={suggestion}
+          current={{ home: homeScore, away: awayScore, homeHT: homeScoreHT, awayHT: awayScoreHT }}
+          onApply={applySuggestion}
+        />
+      )}
 
       {/* Save button */}
       {editable && hasChanges && (
@@ -449,6 +477,109 @@ function ScoreInput({
           -
         </button>
       )}
+    </div>
+  );
+}
+
+const SOURCE_LABEL: Record<MatchForecast['source'], string> = {
+  cuotas: 'Segun las cuotas del partido',
+  modelo: 'Segun la fuerza de los equipos (aun sin cuotas)',
+  estimacion: 'Estimacion generica: rival sin datos, confianza baja',
+};
+
+// Panel del pronosticador: marcador que maximiza los puntos esperados.
+function SuggestionPanel({
+  suggestion,
+  current,
+  onApply,
+}: {
+  suggestion: MatchForecast;
+  current: { home: number; away: number; homeHT: number; awayHT: number };
+  onApply: (
+    full: { home: number; away: number } | null,
+    half: { home: number; away: number } | null
+  ) => void;
+}) {
+  const bestFT = suggestion.fulltime[0];
+  const bestHT = suggestion.halftime[0];
+  if (!bestFT || !bestHT) return null;
+
+  const pct = (p: number) => `${Math.round(p * 100)}%`;
+  const pts = (n: number) => n.toFixed(1).replace('.', ',');
+  const applied =
+    current.home === bestFT.home &&
+    current.away === bestFT.away &&
+    current.homeHT === bestHT.home &&
+    current.awayHT === bestHT.away;
+  const { home, draw, away } = suggestion.probabilities;
+
+  return (
+    <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <span className="flex items-center gap-1 font-medium text-amber-300">
+          <Sparkles className="w-3 h-3" />
+          Sugerencia
+        </span>
+        <span className="text-gray-500">solo la ves tu</span>
+      </div>
+
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-gray-300">
+          Final{' '}
+          <span className="font-bold text-white">
+            {bestFT.home}-{bestFT.away}
+          </span>
+          {' · '}Descanso{' '}
+          <span className="font-bold text-white">
+            {bestHT.home}-{bestHT.away}
+          </span>
+          <span className="block text-gray-500 mt-0.5">
+            {pts(suggestion.expected_points)} puntos esperados
+          </span>
+        </div>
+        <button
+          onClick={() => onApply(bestFT, bestHT)}
+          disabled={applied}
+          className="shrink-0 rounded-md bg-amber-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-amber-500 disabled:bg-gray-700 disabled:text-gray-400"
+        >
+          {applied ? 'Puesto' : 'Usar'}
+        </button>
+      </div>
+
+      <div className="mt-3 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="w-16 text-gray-500">Final</span>
+          {suggestion.fulltime.map((p) => (
+            <button
+              key={`ft-${p.home}-${p.away}`}
+              onClick={() => onApply(p, null)}
+              title={`Exacto ${pct(p.p_exact)}`}
+              className="rounded bg-indigo-600/30 px-2 py-0.5 text-indigo-200 hover:bg-indigo-600/50"
+            >
+              {p.home}-{p.away} <span className="text-indigo-300/70">{pts(p.expected_points)} pts</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="w-16 text-gray-500">Descanso</span>
+          {suggestion.halftime.map((p) => (
+            <button
+              key={`ht-${p.home}-${p.away}`}
+              onClick={() => onApply(null, p)}
+              className="rounded bg-purple-600/30 px-2 py-0.5 text-purple-200 hover:bg-purple-600/50"
+            >
+              {p.home}-{p.away} <span className="text-purple-300/70">{pct(p.p_exact)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p className="mt-3 text-gray-500">
+        1 {pct(home)} · X {pct(draw)} · 2 {pct(away)} · goles esperados{' '}
+        {suggestion.expected_goals.home.toFixed(1).replace('.', ',')}-
+        {suggestion.expected_goals.away.toFixed(1).replace('.', ',')}
+      </p>
+      <p className="mt-0.5 text-gray-600">{SOURCE_LABEL[suggestion.source]}</p>
     </div>
   );
 }

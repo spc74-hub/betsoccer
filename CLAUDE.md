@@ -32,7 +32,7 @@ betsoccer-migration/
 │   │   ├── auth.py          # JWT creation/validation, bcrypt
 │   │   ├── schemas.py       # Pydantic request/response schemas
 │   │   ├── models/models.py # SQLAlchemy models (User, Match, Prediction, Season)
-│   │   ├── routers/         # Endpoints: auth, users, matches, predictions, standings, stats, sync, laliga, admin
+│   │   ├── routers/         # Endpoints: auth, users, matches, predictions, standings, stats, sync, laliga, admin, castellon, forecast
 │   │   └── services/        # football_api, points, seasons, stats
 │   └── seed.py              # Seed admin user + primera temporada
 ├── src/                     # Next.js frontend
@@ -114,6 +114,13 @@ betsoccer-migration/
 - **Sin relacion con las apuestas:** no hay pronosticos ni puntos, y no escribe en `matches`
 - Boton de refresco manual y contador de cuota de la API visible en la propia pagina
 
+### Pronosticador (solo administrador)
+- En "Partidos", cada tarjeta muestra un panel **Sugerencia** con el marcador final y el del descanso que **maximizan los puntos esperados** con nuestras reglas (no el marcador mas probable), dos alternativas de cada uno, las probabilidades 1X2 y los goles esperados. El boton **Usar** rellena los marcadores; **no guarda** nada, eso sigue haciendolo el usuario
+- **Solo lo ve el administrador** (`require_admin`), igual que el Castellon. Ocultar el panel es cosmetico: quien protege es el backend
+- Tres origenes, que la tarjeta indica: `cuotas` (hay cuotas del partido, lo normal en la jornada inmediata de Liga), `modelo` (Liga sin cuotas todavia: fuerzas de ataque/defensa de cada equipo) y `estimacion` (Champions o rival sin historico: confianza baja)
+- **Sin relacion con la puntuacion:** solo lee `matches` y escribe en `api_cache`. No toca `predictions` ni `points`
+- Backtest reproducible: `python -m scripts.backtest_forecast` desde `backend/`
+
 ### Sistema de puntuacion (acumulativo, max 10 pts/partido)
 
 ⚠️ **El reparto entre descanso y diferencia cambio el 2026-08-25** (descanso +3, diferencia +2; antes era al reves). Los partidos anteriores conservan la puntuacion que obtuvieron: `services/points.py` elige las reglas segun `kickoff_utc` del partido, **no** con constantes globales. Ver la convencion mas abajo antes de tocarlo.
@@ -178,7 +185,7 @@ betsoccer-migration/
 ### api_cache
 | Campo | Tipo | Notas |
 |-------|------|-------|
-| key | String | PK. Ej: `castellon:day:20260906`, `castellon:standings`, `rapidapi:quota` |
+| key | String | PK. Ej: `castellon:day:20260906`, `castellon:standings`, `rapidapi:quota`, `forecast:season:2526`, `forecast:fixtures`, `forecast:model` |
 | payload | JSONB | Respuesta ya reducida a lo que pinta la vista |
 | fetched_at | DateTime(tz) | Base del calculo de caducidad |
 
@@ -239,6 +246,12 @@ se recrea al hacer pull de GHCR), y la cuota de RapidAPI es de 100 peticiones
 | GET | `/api/castellon/matches` | Admin | Proximos partidos y ultimos resultados del CD Castellon |
 | GET | `/api/castellon/standings` | Admin | Clasificacion completa de LaLiga Hypermotion (22 equipos) |
 | POST | `/api/castellon/refresh` | Admin | Fuerza refresco saltando el intervalo (respeta el presupuesto mensual) |
+
+### Forecast (`/api/forecast`) — solo admin
+| Metodo | Ruta | Auth | Descripcion |
+|--------|------|------|-------------|
+| GET | `/api/forecast` | Admin | Marcador sugerido (final y descanso) para los partidos de los proximos 45 dias |
+| POST | `/api/forecast/refresh` | Admin | Igual, volviendo a bajar cuotas y resultados sin usar la cache |
 
 ### Stats (`/api/stats`)
 | Metodo | Ruta | Auth | Descripcion |
@@ -350,6 +363,11 @@ NEXT_PUBLIC_API_URL=https://betsoccer.spcapps.com
 | `backend/app/routers/castellon.py` | Endpoints /api/castellon (solo admin) |
 | `src/app/(protected)/castellon/page.tsx` | Vista del CD Castellon |
 | `backend/app/routers/stats.py` | Endpoint GET /api/stats |
+| `backend/app/services/forecast_model.py` | Matematica del pronosticador: cuotas -> goles esperados, Dixon-Coles, eleccion del marcador. Sin BD ni red |
+| `backend/app/services/forecast.py` | Descarga y cache de football-data.co.uk, emparejado de nombres y montaje de las sugerencias |
+| `backend/app/routers/forecast.py` | Endpoints /api/forecast (solo admin) |
+| `backend/tests/test_forecast_model.py` | Pruebas del pronosticador (`pytest tests/` desde `backend/`; pytest no esta en requirements) |
+| `backend/scripts/backtest_forecast.py` | Backtest fuera de muestra contra el historico real |
 | `src/components/MatchCard.tsx` | Componente principal de pronostico |
 | `src/app/(protected)/jornada/page.tsx` | Vista comparativa de todos los jugadores |
 | `src/app/(protected)/standings/page.tsx` | Clasificacion + gestion de temporadas |
@@ -377,6 +395,9 @@ Resumen: mejorar seguridad (roles admin), notificaciones, y UX de predicciones. 
 - **La seccion del Castellon no toca las tablas de apuestas.** `matches.external_id` es el id de football-data.org; meter ahi ids de otra fuente colisionaria y contaminaria el calculo de puntos. Todo lo del Castellon es lectura sobre `api_cache`
 - **El calendario del Castellon NO sale de la API**, sale de Marca (`services/marca_calendar.py`), porque la API no tiene endpoint por equipo y preguntar fecha a fecha costaba ~30 llamadas/mes. Tres trampas verificadas que no hay que revertir: la pagina va en **iso-8859-15**; **Marca pone hora de Madrid con sufijo `Z`** (hay que convertir o todo sale 2 h tarde); y los horarios sin confirmar vienen como domingo 18:00, por eso se marcan provisionales y el calendario se refresca semanalmente en vez de una sola vez
 - **La cuota de RapidAPI es de 100 peticiones AL MES.** Antes de tocar `services/castellon.py`, entender su politica de cache: las fechas ya jugadas se congelan para siempre y las futuras solo se revalidan cuando el partido ya deberia haber terminado. Al agotarse el presupuesto se sirve dato viejo, nunca un error
+- **El pronosticador saca los datos de football-data.co.uk** (CSV publicos, sin clave ni cuota), no de football-data.org. Verificado el 2026-12-12 contra los ficheros reales; trampas en la cabecera de `services/forecast.py`: `www` redirige al dominio sin `www`, los nombres de equipo son distintos a los de football-data.org (`_ALIASES`; ojo, "RCD Espanyol de Barcelona" contiene "barcelona") y **solo cubre ligas**: en Champions no hay cuotas ni historico. Las temporadas cerradas se congelan en `api_cache`; la actual se refresca cada 12 h y las cuotas cada 3 h. Si la fuente cae se sirve la cache y, sin cache, la pagina de partidos funciona igual sin panel
+- **El pronosticador elige por puntos esperados, no por probabilidad**, usando `reglas_para(kickoff)` de `services/points.py`. Si se cambia el reparto de puntos, las sugerencias se adaptan solas; no hay constantes duplicadas
+- **ClubElo descartado** como fuente (2026-12-12): su API solo sirve por HTTP plano
 - CORS completamente abierto (`allow_origins=["*"]`)
 - Sin registro publico de usuarios
 - PWA habilitada con manifest.json
